@@ -1,0 +1,37 @@
+name: Définir une nouvelle version mineure du projet
+description: Incrémente la version mineure d’un projet Maven et réinitialise le patch à 0-SNAPSHOT
+
+inputs:
+  project_version:
+    description: 'La version actuelle du projet Maven (ex. : 1.2.3 ou 1.2.3-SNAPSHOT)'
+    required: true
+
+outputs:
+  updated_version:
+    description: La nouvelle version avec la version mineure incrémentée et le patch à 0-SNAPSHOT
+    value: ${{ steps.set_minor_version.outputs.updated_version }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: set_minor_version
+      shell: bash
+      run: |
+        echo "Version actuelle en entrée : ${{ inputs.project_version }}"
+
+        # Nettoie la version en supprimant tout sauf les chiffres et les points
+        CLEAN_VERSION=$(echo "${{ inputs.project_version }}" | tr -cd '0-9.')
+
+        # Incrémente la version mineure et remet le patch à 0-SNAPSHOT
+        PROJECT_VERSION=$(echo "${CLEAN_VERSION}" | awk -F. -v OFS=. '
+          NF==1 { print ++$NF }
+          NF>1 {
+            $(NF-1) = sprintf("%0*d", length($(NF-1)), ($(NF-1)+1))
+            $NF = "0-SNAPSHOT"
+            print
+          }')
+
+        echo "Nouvelle version calculée : $PROJECT_VERSION"
+
+        # Définit la version calculée comme output de l'étape
+        echo "updated_version=$PROJECT_VERSION" >> $GITHUB_OUTPUT

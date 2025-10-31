@@ -1,0 +1,22 @@
+name: Get Maven Project Version
+description: Retrieves the Maven project version from pom.xml
+
+inputs:
+  maven_cli_opts:
+    description: Options for Maven CLI
+    required: false
+    default: ""
+
+outputs:
+  version:
+    description: The Maven project version
+    value: ${{ steps.get_version.outputs.version }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: get_version
+      run: |
+        PROJECT_VERSION=$(mvn ${{ inputs.maven_cli_opts }} -B org.apache.maven.plugins:maven-help-plugin:2.1.1:evaluate -Dexpression=project.version | grep -vP '^\[' | tail -n 1)
+        echo "version=$PROJECT_VERSION" >> $GITHUB_OUTPUT
+      shell: bash

@@ -1,0 +1,43 @@
+
+name: Configuration de git
+description: TConfiguration de git
+
+inputs:
+  github_username:
+    description: Nom d’utilisateur GitHub technique
+    required: true
+
+  github_token:
+    description: Jeton d’accès personnel (PAT ou GITHUB_TOKEN)
+    required: true
+
+  email:
+    description: Adresse e-mail à utiliser dans git config
+    required: false
+    default: technicaluser@bokkyoon.com
+
+runs:
+  using: "composite"
+  steps:
+    - name: Construire l’URL authentifiée du dépôt
+      shell: bash
+      run: |
+        REPO_URL="https://${{ inputs.github_username }}:${{ inputs.github_token }}@github.com/${{ github.repository }}.git"
+        echo "REPO_URL=$REPO_URL" >> $GITHUB_ENV
+        echo "Authenticated repository URL: $REPO_URL"
+
+    - name: Ajouter les répertoires safe pour Git
+      shell: bash
+      run: |
+        git config --global --add safe.directory /workspace
+        git config --global --add safe.directory ${{ github.workspace }}
+        git config --global --add safe.directory $GITHUB_WORKSPACE
+
+    - name: Configurer Git (utilisateur + remote)
+      shell: bash
+      run: |
+        git remote set-url --push origin "${{ env.REPO_URL }}"
+        git config user.name "${{ inputs.github_username }}"
+        git config user.email "${{ inputs.email }}"
+        git config -l
+

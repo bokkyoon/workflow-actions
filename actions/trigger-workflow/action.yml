@@ -1,0 +1,56 @@
+name: 🚀 Trigger Workflow on Branch
+description: Déclenche un workflow manuellement sur une branche spécifique via l’API GitHub
+
+inputs:
+  api_token:
+    description: 'GitHub token avec permission pour déclencher le workflow'
+    required: true
+  workflow_file:
+    description: 'Nom du fichier workflow à déclencher (ex: pipeline.yml)'
+    required: true
+  product_release_version:
+    description: 'Version du produit à releaser (optionnel)'
+    required: false
+    default: ''  # Valeur par défaut si non définie
+  branch_name:
+    description: 'Branche ou déclencher le workflow'
+    required: true
+  build_maven:
+    description: 'Enabled to build maven'
+    required: true
+  build_image:
+    description: 'Enabled to build docker image'
+    required: true
+  released:
+    description: Générer la release
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Déclenchement du workflow sur la branche spécifique
+      env:
+        GH_TOKEN: ${{ inputs.api_token }}
+      shell: bash
+      run: |
+        echo "Using GitHub Token: ${GH_TOKEN:0:5}******"  # Juste pour debug sécurisé
+
+        # Déclencher le workflow via l'API GitHub
+        response=$(curl -X POST \
+          -H "Authorization: token $GH_TOKEN" \
+          -H "Accept: application/vnd.github+json" \
+          https://api.github.com/repos/${{ github.repository }}/actions/workflows/${{ inputs.workflow_file }}/dispatches \
+          -d '{
+            "ref": "${{ inputs.branch_name }}",
+            "inputs": {
+              "released": ${{ inputs.released }},
+              "build_maven": ${{ inputs.build_maven }},
+              "build_image": ${{ inputs.build_image }}
+            }
+          }')
+
+        # Afficher la réponse de l'API pour le debug
+        echo "API Response: $response"
+        if [[ "$response" == *"Bad credentials"* ]]; then
+          echo "Error: Bad credentials. Check your token permissions."
+        fi

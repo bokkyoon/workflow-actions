@@ -1,0 +1,23 @@
+name: Taguer avec une version
+description: Crée ou met à jour un tag Git avec la version du projet, et le pousse sur le dépôt distant
+
+inputs:
+  project_version:
+    description: 'La version du projet (ex. : 1.2.3)'
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Créer et pousser le tag Git
+      shell: bash
+      run: |
+        # Construire le nom du tag à partir de la version
+        TAG_NAME="v${{ inputs.project_version }}"
+        echo "Nom du tag : $TAG_NAME"
+
+        # Créer ou mettre à jour le tag local avec message
+        git tag -f -a "$TAG_NAME" -m "$TAG_NAME"
+
+        # Pousser le tag en forçant sa mise à jour sur le dépôt distant
+        git push --force origin "refs/tags/$TAG_NAME:refs/tags/$TAG_NAME"

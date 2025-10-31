@@ -1,0 +1,100 @@
+# .github/actions/setup-mvn/action.yml
+name: Telecharger les artifacts jar et copie du fichier entrypoint.sh
+description: Telecharger les artifacts jar et copie du fichier entrypoint.sh
+
+runs:
+  using: "composite"
+  steps:
+
+    - name: Check if angular.json exists
+      id: check_angular
+      shell: bash
+      run: |
+        if [ -f "angular.json" ]; then
+          echo "angular=true" >> "$GITHUB_OUTPUT"
+          echo "build_no=false" >> "$GITHUB_OUTPUT"
+        else
+          if [ -f ".version" ]; then
+            echo "build_no=true" >> "$GITHUB_OUTPUT"
+            echo "angular=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_no=false" >> "$GITHUB_OUTPUT"
+            echo "angular=false" >> "$GITHUB_OUTPUT"
+          fi
+        fi
+
+    - name: Download entrypoint.sh
+      if: steps.check_angular.outputs.angular == 'false' && steps.check_angular.outputs.build_no == 'false'
+      uses: actions/download-artifact@v4
+      with:
+        name: entrypoint-file
+        path: ./entrypoint.sh
+
+    - name: Download des JARs
+      if: steps.check_angular.outputs.angular == 'false' && steps.check_angular.outputs.build_no == 'false'
+      uses: actions/download-artifact@v4
+      with:
+        name: jar-artifact
+        path: artifact
+
+    - name: Test var
+      if: steps.check_angular.outputs.angular == 'false' && steps.check_angular.outputs.build_no == 'false'
+      shell: bash
+      run: |
+        ls -al
+        echo "Liste des fichiers dans artifact/"
+        find ./artifact -type f
+
+    - name: Copier les JARs dans leurs modules respectifs
+      if: steps.check_angular.outputs.angular == 'false' && steps.check_angular.outputs.build_no == 'false'
+      shell: bash
+      run: |
+        echo "Déplacement des JARs vers les bons modules..."
+
+        find ./artifact -type f -name "*.jar" | while read jar; do
+          echo "JAR trouvé : $jar"
+
+          # Chemin du dossier contenant le .jar (ex: artifact/model/target)
+            jar_dir=$(dirname "$jar")
+
+            # Vérifie si c'est un projet multi-module (i.e. target est dans un sous-dossier)
+            if [ "$(basename "$jar_dir")" = "target" ] && [ "$(basename "$(dirname "$jar_dir")")" != "artifact" ]; then
+            module=$(basename "$(dirname "$jar_dir")")
+            destination="./$module/target"
+            else
+            # Cas mono-module : jar est directement dans artifact/target
+            destination="./target"
+            fi
+
+            echo "Copie de $jar vers $destination"
+            mkdir -p "$destination"
+            cp "$jar" "$destination/"
+        done
+
+    - name: Test var
+      if: steps.check_angular.outputs.angular == 'false' && steps.check_angular.outputs.build_no == 'false'
+      shell: bash
+      run: |
+        ls -al
+        echo "Liste des fichiers dans workspace"
+        find ./ -type f
+
+    - name: Download dist
+      if: steps.check_angular.outputs.angular == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        name: dist
+        path: dist
+
+    - name: Check if dist exists
+      if: steps.check_angular.outputs.angular == 'true'
+      shell: bash
+      run: ls -l ./
+
+    - name: Test var dist
+      if: steps.check_angular.outputs.angular == 'true'
+      shell: bash
+      run: |
+        ls -al
+        echo "Liste des fichiers dans dist/"
+        find ./dist -type f

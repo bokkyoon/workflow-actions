@@ -1,0 +1,23 @@
+# .github/actions/setup-mvn/action.yml
+name: Telecharger les artifacts jar et copie du fichier entrypoint.sh
+description: Telecharger les artifacts jar et copie du fichier entrypoint.sh
+
+runs:
+  using: "composite"
+  steps:
+    - name: Dowload dist
+      uses: actions/download-artifact@v4
+      with:
+        name: dist
+        path: ./
+
+    - name: Check if dist exists
+      shell: bash
+      run: ls -l ./
+
+    - name: Test var
+      shell: bash
+      run: |
+        ls -al
+        echo "Liste des fichiers dans dist/"
+        find ./dist -type f

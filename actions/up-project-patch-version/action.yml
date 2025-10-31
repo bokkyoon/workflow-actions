@@ -1,0 +1,42 @@
+name: Incrémenter la version du projet (patch selon le format)
+description: "Incrémente la dernière partie d'une version selon un format donné (ex : 9.9.9 → 9.9.10)"
+
+inputs:
+  project_version:
+    description: 'La version actuelle du projet (ex. : 1.2.3, 1.2.3.4, etc.)'
+    required: true
+  versioning_format:
+    description: 'Le format de version utilisé (ex. : 9.9.9, 9.9.9.9, 9.9.9.9.9)'
+    required: true
+
+outputs:
+  updated_version:
+    description: La nouvelle version après incrément
+    value: ${{ steps.bump.outputs.updated_version }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: bump
+      shell: bash
+      run: |
+        echo "Version initiale : ${{ inputs.project_version }}"
+        echo "Format attendu : ${{ inputs.versioning_format }}"
+
+        # Nettoyer la version pour ne garder que les chiffres et points
+        CLEAN_VERSION=$(echo "${{ inputs.project_version }}" | tr -cd '0-9.')
+
+        # Traitement selon le format
+        if [[ "${{ inputs.versioning_format }}" == "9.9.9" ]]; then
+          PROJECT_VERSION=$(echo "$CLEAN_VERSION" | awk -F. '{$3=$3+1;print $1"."$2"."$3}')
+        elif [[ "${{ inputs.versioning_format }}" == "9.9.9.9" ]]; then
+          PROJECT_VERSION=$(echo "$CLEAN_VERSION" | awk -F. '{$4=$4+1;print $1"."$2"."$3"."$4}')
+        elif [[ "${{ inputs.versioning_format }}" == "9.9.9.9.9" ]]; then
+          PROJECT_VERSION=$(echo "$CLEAN_VERSION" | awk -F. '{$5=$5+1;print $1"."$2"."$3"."$4"."$5}')
+        else
+          echo "Format de version non supporté : ${{ inputs.versioning_format }}"
+          exit 1
+        fi
+
+        echo "Version mise à jour : $PROJECT_VERSION"
+        echo "updated_version=$PROJECT_VERSION" >> $GITHUB_OUTPUT

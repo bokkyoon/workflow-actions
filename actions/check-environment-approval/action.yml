@@ -1,0 +1,41 @@
+name: Check Environment Approval Protection
+description: Vérifie qu’un environnement existe et est protégé par approbation manuelle
+
+inputs:
+  github_token:
+    description: 'Token GitHub avec accès aux environnements (ex: secrets.PAT)'
+    required: true
+  env_name:
+    description: 'Nom de l’environnement à vérifier (ex: secure-approval)'
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Vérification de l’environnement avec protection manuelle
+      shell: bash
+      run: |
+        echo "Vérification de l’environnement '${ENV_NAME}' sur le dépôt '${REPO}'..."
+
+        response=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+          -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$REPO/environments/$ENV_NAME")
+
+        if echo "$response" | jq -e '.message == "Not Found"' > /dev/null; then
+          echo "L’environnement '$ENV_NAME' n’existe pas sur le dépôt $REPO"
+          exit 1
+        fi
+
+        has_required_reviewers=$(echo "$response" | jq -e '.protection_rules[]? | select(.type == "required_reviewers") | .reviewers | length > 0' > /dev/null && echo "yes" || echo "no")
+
+        if [ "$has_required_reviewers" == "yes" ]; then
+          echo "L’environnement '$ENV_NAME' est correctement protégé avec des reviewers."
+        else
+          echo "Erreur : l’environnement '$ENV_NAME' existe mais n’est pas protégé avec une approbation manuelle."
+          exit 1
+        fi
+
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        ENV_NAME: ${{ inputs.env_name }}
+        REPO: ${{ github.repository }}

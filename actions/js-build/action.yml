@@ -1,0 +1,9 @@
+name: JS Build
+description: Install deps and build Angular
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      run: |
+        npm install --force
+        npm run ng build --configuration=production
